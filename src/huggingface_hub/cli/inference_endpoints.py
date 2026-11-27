@@ -400,6 +400,10 @@ def deploy(
     env_file: EnvFileOpt = None,
     secrets: SecretsOpt = None,
     secrets_file: SecretsFileOpt = None,
+    dry_run: Annotated[
+        bool,
+        Option("--dry-run", help="Preview deployment settings locally without creating an endpoint."),
+    ] = False,
     endpoint_type: Annotated[
         str | None,
         Option(
@@ -425,6 +429,38 @@ def deploy(
         data_parallel_size=data_parallel_size,
     )
 
+    config: dict = {
+        "name": name,
+        "repository": repo,
+        "framework": framework,
+        "accelerator": accelerator,
+        "instance_size": instance_size,
+        "instance_type": instance_type,
+        "region": region,
+        "vendor": vendor,
+        "namespace": namespace,
+        "task": task,
+        "min_replica": min_replica,
+        "max_replica": max_replica,
+        "scaling_metric": scaling_metric,
+        "scaling_threshold": scaling_threshold,
+        "scale_to_zero_timeout": scale_to_zero_timeout,
+        "revision": revision,
+    }
+    if dry_run:
+        # Only show non-sensitive fields. Do not resolve the namespace or read environment or secret files.
+        out.dict(
+            {
+                "dry_run": True,
+                **config,
+                "type": endpoint_type if endpoint_type is not None else InferenceEndpointType.AUTHENTICATED.value,
+                "custom_container": custom_image_dict is not None,
+                "engine": engine,
+            }
+        )
+        out.hint("No endpoint was created. Hardware availability and quota were not checked.")
+        return
+
     env_map = {key: value or "" for key, value in parse_env_map(env, env_file).items()}
     secrets_map = {key: value or "" for key, value in parse_env_map(secrets, secrets_file).items()}
 
@@ -448,26 +484,7 @@ def deploy(
         params["secrets"] = secrets_map
 
     api = get_hf_api(token=token)
-    endpoint = api.create_inference_endpoint(
-        name=name,
-        repository=repo,
-        framework=framework,
-        accelerator=accelerator,
-        instance_size=instance_size,
-        instance_type=instance_type,
-        region=region,
-        vendor=vendor,
-        namespace=namespace,
-        task=task,
-        token=token,
-        min_replica=min_replica,
-        max_replica=max_replica,
-        scaling_metric=scaling_metric,
-        scaling_threshold=scaling_threshold,
-        scale_to_zero_timeout=scale_to_zero_timeout,
-        revision=revision,
-        **params,
-    )
+    endpoint = api.create_inference_endpoint(token=token, **config, **params)
     out.dict(endpoint.raw)
     out.hint(f"Use 'hf endpoints describe {name}' to check the deployment status.")
 

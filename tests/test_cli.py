@@ -2726,6 +2726,82 @@ class TestInferenceEndpointsCommands:
         )
         assert '"name": "hub"' in result.stdout
 
+    def test_deploy_dry_run(self, runner: CliRunner) -> None:
+        with (
+            patch("huggingface_hub.cli.inference_endpoints.get_hf_api") as get_api,
+            patch("huggingface_hub.cli.inference_endpoints.parse_env_map") as parse_env,
+        ):
+            result = runner.invoke(
+                app,
+                [
+                    "endpoints",
+                    "deploy",
+                    "my-endpoint",
+                    "--repo",
+                    "user/model",
+                    "--framework",
+                    "custom",
+                    "--accelerator",
+                    "gpu",
+                    "--instance-size",
+                    "x8",
+                    "--instance-type",
+                    "nvidia-h200",
+                    "--region",
+                    "us-east-1",
+                    "--vendor",
+                    "aws",
+                    "--namespace",
+                    "my-org",
+                    "--revision",
+                    "experiment",
+                    "--custom-image",
+                    "registry.example/hidden-image:latest",
+                    "--container-registry-username",
+                    "hidden-user",
+                    "--container-registry-password",
+                    "hidden-password",
+                    "--container-args",
+                    "--key hidden-arg",
+                    "--env",
+                    "ENV=hidden-env",
+                    "--secrets-file",
+                    "hidden-file",
+                    "--token",
+                    "hidden-token",
+                    "--dry-run",
+                    "--format",
+                    "json",
+                ],
+            )
+        assert result.exit_code == 0, result.output
+        get_api.assert_not_called()
+        parse_env.assert_not_called()
+        assert "hidden-" not in result.output
+        assert json.loads(result.stdout) == {
+            "dry_run": True,
+            "name": "my-endpoint",
+            "repository": "user/model",
+            "framework": "custom",
+            "accelerator": "gpu",
+            "instance_size": "x8",
+            "instance_type": "nvidia-h200",
+            "region": "us-east-1",
+            "vendor": "aws",
+            "namespace": "my-org",
+            "task": None,
+            "min_replica": 1,
+            "max_replica": 1,
+            "scaling_metric": None,
+            "scaling_threshold": None,
+            "scale_to_zero_timeout": None,
+            "revision": "experiment",
+            "type": "authenticated",
+            "custom_container": True,
+            "engine": None,
+        }
+        assert "No endpoint was created" in result.stderr
+
     def test_deploy_custom_image(self, runner: CliRunner) -> None:
         endpoint = Mock(raw={"name": "custom"})
         with patch("huggingface_hub.cli.inference_endpoints.get_hf_api") as api_cls:

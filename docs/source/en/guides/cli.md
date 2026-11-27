@@ -2586,6 +2586,20 @@ Use `hf endpoints` to list, deploy, describe, and manage Inference Endpoints dir
 > [!TIP]
 > Add `--namespace` to target an organization, `--token` to override authentication.
 
+#### Preview a deployment
+
+Add `--dry-run` to `hf endpoints deploy` to review your model, hardware, and scaling settings before creating a billable endpoint:
+
+```bash
+>>> hf endpoints deploy my-endpoint --repo gpt2 --framework pytorch \
+      --accelerator cpu --vendor aws --region us-east-1 \
+      --instance-size x2 --instance-type intel-icl --dry-run --format json
+```
+
+The preview runs locally and omits credentials, environment variables, image URLs, and container commands and arguments.
+It leaves the namespace unset unless you provide one and does not check hardware availability or quota. Use
+`hf endpoints hardware` to check those before deploying.
+
 #### Find hardware to deploy on
 
 `hf endpoints deploy` needs five hardware flags (`--vendor`, `--region`, `--accelerator`, `--instance-type` and `--instance-size`). `hf endpoints hardware` lists the valid combinations, with the price per replica per hour in USD and the accelerator quota of your namespace:

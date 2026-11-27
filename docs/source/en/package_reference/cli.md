@@ -1973,6 +1973,7 @@ $ hf endpoints deploy [OPTIONS] NAME
 * `--env-file TEXT`: Read in a file of environment variables. Use `-` to read them from stdin.
 * `-s, --secrets TEXT`: Set secret environment variables. Prefer `--secrets SECRET` to read the value from your environment (e.g. `--secrets HF_TOKEN` to pass your Hugging Face token); `--secrets SECRET=value` puts the value in your shell history.
 * `--secrets-file TEXT`: Read in a file of secret environment variables. Use `-` to read them from stdin.
+* `--dry-run`: Preview deployment settings locally without creating an endpoint.
 * `--type [public|authenticated|private]`: Endpoint access type. Defaults to 'authenticated' (token-gated, publicly reachable).
 * `--help`: Show this message and exit.
 
